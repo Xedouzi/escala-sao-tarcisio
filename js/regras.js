@@ -107,7 +107,14 @@ export function avisosDaMissa({ missa, grupo, vagas, pessoas, pares }) {
   return avisos;
 }
 
-export const vagasAcolitosPadrao = (data) => ([0, 6].includes(numeroDoDia(data)) ? 7 : 0);
+const chaveDeNome = (s) => s.trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+
+// Coroinha só pode ser coroinha e acólito só pode ser acólito. Quem saiu de um grupo pode entrar no outro.
+export const nomeNoOutroGrupo = (pessoas, grupo, nome, ignorarId = null) => pessoas.find((p) => (
+  p.grupo !== grupo && p.ativo && p.id !== ignorarId && chaveDeNome(p.nome) === chaveDeNome(nome)
+)) || null;
+
+export const vagasAcolitosPadrao =(data) => ([0, 6].includes(numeroDoDia(data)) ? 7 : 0);
 export const juntarNomes = (nomes) => (nomes.length < 2 ? nomes.join('') : `${nomes.slice(0, -1).join(', ')} e ${nomes[nomes.length - 1]}`);
 export const ordenarMissas = (lista) => lista.slice().sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora));
 

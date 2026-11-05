@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   idade, restricaoQueBloqueia, avisosDaMissa, converterEstadoAntigo, montarBlocos, calcularSpans,
-  diaDaSemana, juntarNomes, parOrdenado, vagasAcolitosPadrao, validarBackup,
+  diaDaSemana, juntarNomes, parOrdenado, vagasAcolitosPadrao, validarBackup, nomeNoOutroGrupo,
 } from '../js/regras.js';
 
 const missa = (data, hora) => ({ data, hora });
@@ -93,6 +93,17 @@ test('sábado e domingo seguidos ficam no mesmo bloco', () => {
 test('células iguais são mescladas, e nota vazia nunca', () => {
   assert.deepEqual(calcularSpans(['a', 'a', 'b'], (x) => x), [2, null, 1]);
   assert.deepEqual(calcularSpans(['', '', 'b'], (x) => x, { soPreenchidas: true }), [1, 1, 1]);
+});
+
+test('a mesma pessoa não fica nos dois grupos', () => {
+  const pessoas = [
+    { id: '1', grupo: 'coroinha', nome: 'João Pedro', ativo: true },
+    { id: '2', grupo: 'acolito', nome: 'Ana Lima', ativo: false },
+  ];
+  assert.equal(nomeNoOutroGrupo(pessoas, 'acolito', ' joao pedro ').id, '1');
+  assert.equal(nomeNoOutroGrupo(pessoas, 'coroinha', 'João Pedro'), null, 'o próprio grupo não conta');
+  assert.equal(nomeNoOutroGrupo(pessoas, 'coroinha', 'Ana Lima'), null, 'quem saiu do outro grupo pode entrar');
+  assert.equal(nomeNoOutroGrupo(pessoas, 'acolito', 'João Pedro', '1'), null);
 });
 
 test('utilitários', () => {

@@ -439,3 +439,11 @@ label.arquivo{ cursor:pointer; }
 .share-table .nota{ color:var(--accent); font-weight:700; text-align:center; }
 .share-card{ background:#FFFFFF; }
 .form-senha{ display:flex; flex-direction:column; gap:12px; max-width:320px; margin-bottom:16px; } .form-senha .btn{ justify-content:center; } .btn.sair{ display:inline-flex; }
+.resumo-avisos{ background:var(--bad-soft); border:1px solid var(--bad); color:var(--bad); border-radius:var(--radius); padding:12px 14px; margin-bottom:18px; font-size:13px; }
+.lista-avisos{ display:flex; flex-direction:column; margin-top:6px; max-height:190px; overflow-y:auto; }
+.lista-avisos button{ border:none; background:none; color:inherit; font:inherit; text-align:left; cursor:pointer; padding:6px 0; border-top:1px solid color-mix(in srgb, var(--bad) 25%, transparent); }
+.lista-avisos button:hover{ text-decoration:underline; }
+.lista-avisos span{ font-weight:700; margin-right:6px; }
+.resumo-ok{ background:var(--ok-soft); color:var(--ok); border-radius:var(--radius); padding:10px 14px; margin-bottom:18px; font-size:13px; font-weight:600; }
+.mass{ scroll-margin-top:70px; }
+.toast{ width:max-content; }

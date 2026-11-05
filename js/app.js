@@ -4,7 +4,7 @@ import {
   GRUPOS, VAGAS_COROINHA, POSICAO_NAVETEIRO, LOCAL_PADRAO, RESTRICOES, CORES, COR_ROTULO, MESES,
   diaDaSemana, fmtDia, fmtData, hojeISO, noMes, idade, temImpedimento, parOrdenado, avisosDaMissa,
   vagasAcolitosPadrao, juntarNomes, ordenarMissas, montarBlocos, calcularSpans, textoDaNota,
-  lerArquivoAntigo, converterEstadoAntigo, validarBackup,
+  lerArquivoAntigo, converterEstadoAntigo, validarBackup, nomeNoOutroGrupo,
 } from './regras.js';
 
 const db = criarDados(SUPABASE);
@@ -157,10 +157,18 @@ function removerMissa(id) {
   }, () => db.removerMissa(id));
 }
 
+function avisarOutroGrupo(grupo, nome, ignorarId) {
+  const outro = nomeNoOutroGrupo(S.pessoas, grupo, nome, ignorarId);
+  if (!outro) return false;
+  toast(`${outro.nome} já está em ${GRUPOS[outro.grupo].varios}. A mesma pessoa não pode estar nos dois grupos.`, 'erro');
+  return true;
+}
+
 function adicionarPessoa(grupo, nome, responsavel) {
   nome = nome.trim();
   if (!nome) { toast('Escreva o nome.', 'erro'); return; }
-  const igual = S.pessoas.find((p) => p.grupo === grupo && p.nome.toLowerCase() === nome.toLowerCase());
+  if (avisarOutroGrupo(grupo, nome)) return;
+  const igual =S.pessoas.find((p) => p.grupo === grupo && p.nome.toLowerCase() === nome.toLowerCase());
   if (igual) {
     if (igual.ativo) { UI.expandido = igual.id; UI.novaPessoa = false; render(); toast('Esse nome já está no cadastro.'); return; }
     gravar(() => { igual.ativo = true; UI.expandido = igual.id; UI.novaPessoa = false; }, () => db.salvarPessoa({ ...igual }));
@@ -185,6 +193,7 @@ function alterarPessoa(id, campo, valor) {
       render();
       return;
     }
+    if (avisarOutroGrupo(p.grupo, nome, id)) { render(); return; }
     UI.erroNome = null;
     valor = nome;
   }
@@ -220,6 +229,7 @@ function removerPar(a, b) {
 function definirAtivo(id, ativo) {
   const p = porId(id);
   if (!p) return;
+  if (ativo && avisarOutroGrupo(p.grupo, p.nome, id)) return;
   gravar(() => { p.ativo = ativo; UI.confirmar = null; if (!ativo) UI.expandido = null; }, () => db.salvarPessoa({ ...p }));
 }
 
@@ -386,6 +396,19 @@ function cartaoMissa(m) {
   </div>`;
 }
 
+// Junta os avisos do mês num lugar só, porque um deles pode passar batido no meio de tantas missas.
+function resumoAvisos({ mostrarSemAvisos = false } = {}) {
+  const grupo = UI.grupo;
+  const pessoas = S.pessoas.filter((p) => p.grupo === grupo);
+  const avisos = missasDoMes().flatMap((m) => avisosDaMissa({ missa: m, grupo, vagas: vagasDe(m, grupo), pessoas, pares: S.pares }).map((a) => ({ m, texto: a.texto })));
+  const mes = MESES[UI.mes - 1].toLowerCase();
+  if (!avisos.length) return mostrarSemAvisos ? `<div class="resumo-ok no-imagem">✓ Nenhum aviso em ${mes}.</div>` : '';
+  return `<div class="resumo-avisos" role="status">
+    <strong>⚠ ${avisos.length} ${avisos.length === 1 ? 'aviso' : 'avisos'} em ${mes}</strong>
+    <div class="lista-avisos">${avisos.map(({ m, texto }) => `<button type="button" data-acao="ir-missa" data-id="${m.id}"><span class="tabular">${fmtDia(m.data)} ${esc(m.hora)}</span> ${esc(texto)}</button>`).join('')}</div>
+  </div>`;
+}
+
 function formNovaMissa() {
   const prefixo = `${UI.ano}-${String(UI.mes).padStart(2, '0')}-`;
   const hoje = hojeISO();
@@ -413,6 +436,7 @@ function paginaEscalas() {
   return `<div class="page-head"><div><h2 class="disp">Escalas</h2><div class="desc">Escolha quem serve em cada missa. Um aviso aparece na hora se houver algum problema.</div></div>
       <button class="btn primary" data-acao="nova-missa">+ Adicionar missa</button></div>
     <div class="barra-filtros">${seletorGrupo()}${filtroPeriodo()}</div>
+    ${resumoAvisos()}
     ${UI.novaMissa ? formNovaMissa() : ''}
     ${corpo}`;
 }
@@ -456,6 +480,7 @@ function paginaResponsaveis() {
   return `<div class="page-head"><div><h2 class="disp">Para os Responsáveis</h2><div class="desc">O mês inteiro numa imagem, sempre em tema claro, pronta para mandar aos pais.</div></div>
       <button class="btn primary" data-acao="salvar-imagem"${UI.gerandoImagem ? ' disabled' : ''}>${UI.gerandoImagem ? 'Gerando…' : 'Salvar imagem do mês'}</button></div>
     <div class="barra-filtros">${seletorGrupo()}${filtroPeriodo()}</div>
+    ${resumoAvisos({ mostrarSemAvisos: true })}
     <div class="share-rolagem">${tabelaResponsaveis(UI.grupo, UI.ano, UI.mes)}</div>`;
 }
 
@@ -778,6 +803,11 @@ const ACOES = {
   'adicionar-data': (d) => alterarDataBloqueada(d.id, document.getElementById(`nova-data-${d.id}`)?.value, true),
   'remover-par': (d) => removerPar(d.id, d.outro),
   'adicionar-par': (d) => adicionarPar(d.id, document.getElementById(`novo-par-${d.id}`)?.value),
+  'ir-missa': (d) => {
+    UI.aba = 'escalas';
+    render();
+    document.getElementById(`m-${d.id}`)?.scrollIntoView({ block: 'start' });
+  },
   'salvar-imagem': () => salvarImagem(),
   'baixar-backup': () => baixarBackup(),
   'confirmar-importacao': () => confirmarImportacao(),
