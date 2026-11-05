@@ -28,6 +28,7 @@
   }
 }
 :root[data-theme="dark"]{
+  color-scheme:dark;
   --bg:#11150F; --surface:#181F19; --surface-2:#212A22; --border:#33402F;
   --ink:#E9EFE9; --ink-dim:#A9B8A9; --ink-faint:#758476;
   --accent:#4FCB86; --accent-ink:#0B2415; --accent-soft:#173427;
@@ -377,8 +378,10 @@ label.arquivo{ cursor:pointer; }
 @media (max-width: 880px){
   .shell{ flex-direction:column; }
   .main{ width:100%; flex:1 1 auto; }
-  .topbar{ scrollbar-width:none; padding-left:max(12px, env(safe-area-inset-left)); padding-right:max(12px, env(safe-area-inset-right)); }
+  /* O esmaecido na direita mostra que há mais abas; o espaço final deixa a última livre dele. */
+  .topbar{ scrollbar-width:none; padding-left:max(12px, env(safe-area-inset-left)); padding-right:max(36px, env(safe-area-inset-right)); -webkit-mask-image:linear-gradient(to right, #000 calc(100% - 32px), transparent); mask-image:linear-gradient(to right, #000 calc(100% - 32px), transparent); }
   .topbar::-webkit-scrollbar{ display:none; }
+  .btn{ min-height:40px; }
   .topbar .nav-item{ min-height:40px; }
   .so-largo{ display:none; }
   td, th{ padding:10px; }
@@ -399,15 +402,21 @@ label.arquivo{ cursor:pointer; }
   .mtf-local{ flex:1 1 100%; }
   .mtf-vagas{ flex:0 0 84px; }
   .btn-icon-remove{ width:36px; height:36px; }
-  .swatch{ width:30px; height:30px; }
-  .swatch.none::after{ left:5px; right:5px; top:14px; }
+  .swatch{ width:36px; height:36px; }
+  .swatch.none::after{ left:6px; right:6px; top:15px; }
   .color-row{ gap:9px; }
   .form-missa{ grid-template-columns:1fr 1fr; }
   .form-missa-local, .form-missa .form-botoes{ grid-column:1/-1; }
   .check-row label{ min-height:32px; }
   .check-row input{ width:20px; height:20px; flex:none; }
   .chip button{ font-size:18px; padding:2px 6px; }
+  .hist-mass{ gap:4px 10px; }
   .hist-mass .d{ width:auto; }
+  .hist-info{ flex:1 1 0; min-width:0; }
+  .hist-mass .names{ flex:1 1 100%; }
+  /* Área de toque maior sem deixar a linha da tabela mais alta. */
+  .roster-name-btn{ display:block; width:100%; padding:10px 0; margin:-10px 0; }
+  .theme-btn{ min-height:40px; font-size:13px; }
   .expand-row td{ padding:14px 12px; }
   .field-grid{ grid-template-columns:minmax(0,1fr); }
   .field input, .field select, .field textarea{ width:100%; min-width:0; min-height:42px; }
