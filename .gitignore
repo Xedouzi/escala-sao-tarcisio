@@ -1,0 +1,7 @@
+# Dados reais de crianças e responsáveis nunca entram no repositório
+dados/
+escala*.html
+backup*.json
+*.ogg
+node_modules/
+.claude/

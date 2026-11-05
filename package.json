@@ -1,0 +1,8 @@
+{
+  "name": "escala-sao-tarcisio",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/regras.test.mjs"
+  }
+}
