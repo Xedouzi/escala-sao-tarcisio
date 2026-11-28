@@ -32,7 +32,7 @@ Com `js/config.js` vazio, o sistema abre em modo de teste em `localhost`, guarda
 
 ## Se o sistema parar de abrir
 
-O plano gratuito do Supabase pausa projetos parados. A rotina `.github/workflows/manter-ativo.yml` evita isso consultando o banco a cada 3 dias. Se mesmo assim ele pausar, reative o projeto no painel do Supabase.
+O plano gratuito do Supabase pausa projetos parados. A rotina `.github/workflows/manter-ativo.yml` evita isso consultando o banco a cada 4 horas. Se mesmo assim ele pausar, o Supabase manda antes um e-mail "is going to be paused" e depois outro "has been paused"; reative o projeto no painel do Supabase (botão Resume).
 
 ## Manutenção
 

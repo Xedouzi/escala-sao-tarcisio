@@ -1,9 +1,11 @@
 name: Manter o banco ativo
 
-# O Supabase gratuito pausa projetos parados. A cada 3 dias esta rotina faz uma consulta que não lê dado nenhum.
+# O Supabase gratuito pausa projetos com pouca atividade na semana: pede "algumas consultas por dia".
+# Por isso esta rotina roda a cada 4 horas e faz 3 consultas que não leem dado nenhum.
+# Uma vez a cada 3 dias não bastou: o projeto foi pausado em novembro de 2026.
 on:
   schedule:
-    - cron: '17 9 */3 * *'
+    - cron: '17 */4 * * *'
   workflow_dispatch:
 
 permissions:
@@ -20,8 +22,12 @@ jobs:
           URL=$(sed -n "s/^ *url: '\(.*\)',$/\1/p" js/config.js)
           CHAVE=$(sed -n "s/^ *chave: '\(.*\)',$/\1/p" js/config.js)
           if [ -z "$URL" ]; then echo "Banco ainda não configurado"; exit 0; fi
-          curl --fail --silent --show-error -X POST "$URL/rest/v1/rpc/ping" \
-            -H "apikey: $CHAVE" -H "Content-Type: application/json" -d '{}'
+          for i in 1 2 3; do
+            curl --fail --silent --show-error --retry 3 --retry-delay 20 -X POST "$URL/rest/v1/rpc/ping" \
+              -H "apikey: $CHAVE" -H "Content-Type: application/json" -d '{}'
+            echo
+            sleep 5
+          done
       # O GitHub desliga rotinas agendadas depois de 60 dias sem atividade no repositório; religar reinicia essa conta.
       - name: Manter a rotina ligada
         env:
