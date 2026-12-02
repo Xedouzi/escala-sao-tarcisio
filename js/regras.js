@@ -67,6 +67,27 @@ export function restricaoQueBloqueia(pessoa, missa) {
 export const dataBloqueada = (pessoa, missa) => (pessoa.datas_bloqueadas || []).includes(missa.data);
 export const temImpedimento = (pessoa, missa) => dataBloqueada(pessoa, missa) || !!restricaoQueBloqueia(pessoa, missa);
 
+// Sábado e o domingo seguinte são um fim de semana só. Devolve o sábado, ou null em dia de semana.
+export function fimDeSemana(iso) {
+  const dia = numeroDoDia(iso);
+  if (dia === 6) return iso;
+  if (dia !== 0) return null;
+  const [a, m, d] = iso.split('-').map(Number);
+  return new Date(Date.UTC(a, m - 1, d - 1)).toISOString().slice(0, 10);
+}
+
+const DIA_CURTO = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+export const rotuloCurto = (m) => `${DIA_CURTO[numeroDoDia(m.data)]} ${m.hora}`;
+
+// Coroinha serve em uma missa só por fim de semana. `outras` traz as outras missas com as vagas de cada uma.
+export function outrasNoFimDeSemana(pessoaId, missa, outras) {
+  const fds = fimDeSemana(missa.data);
+  if (!fds) return [];
+  return ordenarMissas(outras
+    .filter((o) => o.missa.id !== missa.id && fimDeSemana(o.missa.data) === fds && o.vagas.includes(pessoaId))
+    .map((o) => o.missa));
+}
+
 export const parOrdenado = (a, b) => (a < b ? [a, b] : [b, a]);
 export const naoPodemJuntos = (pares, a, b) => {
   const [x, y] = parOrdenado(a, b);
@@ -74,7 +95,8 @@ export const naoPodemJuntos = (pares, a, b) => {
 };
 
 // `vagas` é a lista de ids por posição, com null nas vagas vazias.
-export function avisosDaMissa({ missa, grupo, vagas, pessoas, pares }) {
+// `outras` são as outras missas do mesmo grupo, cada uma com suas vagas, para achar quem já serve no fim de semana.
+export function avisosDaMissa({ missa, grupo, vagas, pessoas, pares, outras = [] }) {
   const porId = (id) => pessoas.find((p) => p.id === id);
   const avisos = [];
   const marcar = (tipo, texto, ids) => avisos.push({ tipo, texto, pessoas: ids });
@@ -87,6 +109,10 @@ export function avisosDaMissa({ missa, grupo, vagas, pessoas, pares }) {
     const r = restricaoQueBloqueia(p, missa);
     if (r) marcar('restricao', `${p.nome}: restrição em ${ROTULO_RESTRICAO[r].toLowerCase()}`, [id]);
     if (vagas.filter((v) => v === id).length > 1) marcar('repetido', `${p.nome} está repetido nesta missa`, [id]);
+    if (grupo === 'coroinha') {
+      const ja = outrasNoFimDeSemana(id, missa, outras);
+      if (ja.length) marcar('fim_de_semana', `${p.nome} já está escalado neste fim de semana: ${juntarNomes(ja.map(rotuloCurto))}`, [id]);
+    }
   }
   for (let i = 0; i < preenchidos.length; i++) {
     for (let j = i + 1; j < preenchidos.length; j++) {

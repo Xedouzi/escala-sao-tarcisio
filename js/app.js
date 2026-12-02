@@ -5,6 +5,7 @@ import {
   diaDaSemana, fmtDia, fmtData, hojeISO, noMes, idade, temImpedimento, parOrdenado, avisosDaMissa,
   vagasAcolitosPadrao, juntarNomes, ordenarMissas, montarBlocos, calcularSpans, textoDaNota,
   lerArquivoAntigo, converterEstadoAntigo, validarBackup, nomeNoOutroGrupo,
+  fimDeSemana, rotuloCurto, outrasNoFimDeSemana,
 } from './regras.js';
 
 const db = criarDados(SUPABASE);
@@ -43,6 +44,13 @@ function vagasDe(m, grupo) {
     if (e.missa_id === m.id && e.grupo === grupo && e.posicao < vagas.length) vagas[e.posicao] = e.pessoa_id;
   }
   return vagas;
+}
+
+// As outras missas do mesmo fim de semana, com as vagas de cada uma. Só os coroinhas têm a regra de uma missa por fim de semana.
+function outrasDoFimDeSemana(m, grupo) {
+  const fds = grupo === 'coroinha' && fimDeSemana(m.data);
+  if (!fds) return [];
+  return S.missas.filter((o) => o.id !== m.id && fimDeSemana(o.data) === fds).map((o) => ({ missa: o, vagas: vagasDe(o, grupo) }));
 }
 
 function toast(texto, tipo = '') {
@@ -349,7 +357,8 @@ function cartaoMissa(m) {
   const grupo = UI.grupo;
   const vagas = vagasDe(m, grupo);
   const pessoasGrupo = S.pessoas.filter((p) => p.grupo === grupo);
-  const avisos = avisosDaMissa({ missa: m, grupo, vagas, pessoas: pessoasGrupo, pares: S.pares });
+  const outras = outrasDoFimDeSemana(m, grupo);
+  const avisos = avisosDaMissa({ missa: m, grupo, vagas, pessoas: pessoasGrupo, pares: S.pares, outras });
   const comAviso = new Set(avisos.flatMap((a) => a.pessoas));
   const lista = ativos(grupo);
 
@@ -359,6 +368,8 @@ function cartaoMissa(m) {
     const opcoes = [...inativoEscalado, ...lista].map((p) => {
       const sinais = [];
       if (temImpedimento(p, m)) sinais.push('⚠');
+      const ja = outrasNoFimDeSemana(p.id, m, outras);
+      if (ja.length) sinais.push(`⚠ já no ${ja.map(rotuloCurto).join(' e ')}`);
       if (naveteiro && p.naveta === 'sim') sinais.push('naveta ✓');
       if (!p.ativo) sinais.push('fora do grupo');
       return `<option value="${p.id}"${p.id === valor ? ' selected' : ''}>${esc(p.nome)}${sinais.length ? ` (${sinais.join(', ')})` : ''}</option>`;
@@ -400,7 +411,7 @@ function cartaoMissa(m) {
 function resumoAvisos({ mostrarSemAvisos = false } = {}) {
   const grupo = UI.grupo;
   const pessoas = S.pessoas.filter((p) => p.grupo === grupo);
-  const avisos = missasDoMes().flatMap((m) => avisosDaMissa({ missa: m, grupo, vagas: vagasDe(m, grupo), pessoas, pares: S.pares }).map((a) => ({ m, texto: a.texto })));
+  const avisos = missasDoMes().flatMap((m) => avisosDaMissa({ missa: m, grupo, vagas: vagasDe(m, grupo), pessoas, pares: S.pares, outras: outrasDoFimDeSemana(m, grupo) }).map((a) => ({ m, texto: a.texto })));
   const mes = MESES[UI.mes - 1].toLowerCase();
   if (!avisos.length) return mostrarSemAvisos ? `<div class="resumo-ok no-imagem">✓ Nenhum aviso em ${mes}.</div>` : '';
   return `<div class="resumo-avisos" role="status">

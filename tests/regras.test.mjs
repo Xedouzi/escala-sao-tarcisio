@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   idade, restricaoQueBloqueia, avisosDaMissa, converterEstadoAntigo, montarBlocos, calcularSpans,
   diaDaSemana, juntarNomes, parOrdenado, vagasAcolitosPadrao, validarBackup, nomeNoOutroGrupo,
+  fimDeSemana, outrasNoFimDeSemana,
 } from '../js/regras.js';
 
 const missa = (data, hora) => ({ data, hora });
@@ -49,6 +50,36 @@ test('avisos da missa', () => {
   assert.deepEqual(tipos(['c', null, null, 'd']), []);
   const acolito = avisosDaMissa({ missa: m, grupo: 'acolito', vagas: ['d', null, null, 'c'], pessoas, pares: [] });
   assert.deepEqual(acolito, [], 'naveta só vale para coroinha');
+});
+
+test('sábado e o domingo seguinte são o mesmo fim de semana', () => {
+  assert.equal(fimDeSemana('2026-11-28'), '2026-11-28');
+  assert.equal(fimDeSemana('2026-11-29'), '2026-11-28');
+  assert.equal(fimDeSemana('2026-11-01'), '2026-10-31', 'domingo no começo do mês volta para o sábado do mês anterior');
+  assert.equal(fimDeSemana('2026-11-27'), null);
+  assert.equal(fimDeSemana('2026-11-30'), null);
+});
+
+test('coroinha só serve em uma missa por fim de semana', () => {
+  const ana = pessoa('a', 'Ana');
+  const sab = { id: 's', data: '2026-11-28', hora: '19:00' };
+  const dom8 = { id: 'd8', data: '2026-11-29', hora: '08:00' };
+  const dom19 = { id: 'd19', data: '2026-11-29', hora: '19:00' };
+  const proxSab = { id: 'ps', data: '2026-12-05', hora: '19:00' };
+  const sexta = { id: 'sx', data: '2026-11-27', hora: '19:30' };
+  const todas = { s: ['a', null, null, null], d8: [null, null, null, null], d19: [null, 'a', null, null], ps: ['a', null, null, null], sx: ['a', null, null, null] };
+  const outrasDe = (m) => [sab, dom8, dom19, proxSab, sexta].filter((o) => o.id !== m.id).map((o) => ({ missa: o, vagas: todas[o.id] }));
+
+  assert.deepEqual(outrasNoFimDeSemana('a', sab, outrasDe(sab)).map((m) => m.id), ['d19']);
+  assert.deepEqual(outrasNoFimDeSemana('a', dom8, outrasDe(dom8)).map((m) => m.id), ['s', 'd19'], 'mostra onde já está, para não escalar de novo');
+  assert.deepEqual(outrasNoFimDeSemana('a', proxSab, outrasDe(proxSab)), [], 'outro fim de semana não conta');
+  assert.deepEqual(outrasNoFimDeSemana('a', sexta, outrasDe(sexta)), [], 'sexta não entra no fim de semana');
+
+  const avisos = avisosDaMissa({ missa: sab, grupo: 'coroinha', vagas: todas.s, pessoas: [ana], pares: [], outras: outrasDe(sab) });
+  assert.deepEqual(avisos.map((x) => x.tipo), ['fim_de_semana']);
+  assert.equal(avisos[0].texto, 'Ana já está escalado neste fim de semana: dom 19:00');
+  const acolito = avisosDaMissa({ missa: sab, grupo: 'acolito', vagas: todas.s, pessoas: [ana], pares: [], outras: outrasDe(sab) });
+  assert.deepEqual(acolito, [], 'a regra vale só para coroinha');
 });
 
 test('converter o sistema antigo', () => {
